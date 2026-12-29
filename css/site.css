@@ -1,0 +1,267 @@
+/* JiQ Studio — le site.
+   Système de design : Épure, celui des apps (jetons repris de epure.css, thème Encre).
+   Une seule image, comme l’écran d’une app : barre en haut, zone de travail, grand titre en bas à gauche sous un filet.
+   La couleur ne vient que du Q. Tout le reste est du texte, de l’espace et des filets. */
+
+@font-face { font-family: "Gloock"; src: url("../polices/Gloock-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Geist"; src: url("../polices/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../polices/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+
+:root {
+  --bg: #0a0a0a;
+  --ink: #ededeb;
+  --ink-muted: #9a9a98;
+  --ink-faint: #7d7d7b;
+  --line: #232323;
+  --line-soft: #171717;
+  --line-strong: #2e2e2e;
+  --button-bg: #ededeb;
+  --button-ink: #0a0a0a;
+  --accent: #ff4d3d;
+  --grain-opacity: 0.065;
+  --font-display: Gloock, Georgia, serif;
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --space-3: 14px;
+  --space-5: 32px;
+  /* Les petits textes suivent la largeur de la fenêtre : 14 px sur un portable, 17 px en 1920, 19 px au plus */
+  --t-texte: clamp(14px, 6px + 0.56vw, 19px);
+  --t-label: clamp(11px, 5.5px + 0.38vw, 14px);
+  --header-height: calc(22px + var(--t-texte) * 2.15);
+  --radius-pill: 15px;
+  --marge: 32px;
+  --q-spectre: conic-gradient(from 90deg, #f39d17 0deg, #fa8d17 10deg, #fd8033 20deg, #fd754b 30deg, #fd6c5e 40deg, #fd6273 50deg, #fd5988 60deg, #fd509d 70deg, #fd46b3 80deg, #fd34c9 90deg, #f31adc 100deg, #e018ec 110deg, #cb22fa 120deg, #b040fc 130deg, #984efc 140deg, #8153fc 150deg, #6a56fb 160deg, #535afb 170deg, #4063fb 180deg, #347cfc 190deg, #219bfc 200deg, #17baf5 210deg, #1bcee7 220deg, #1cdbd3 230deg, #20e7ba 240deg, #3af29d 250deg, #48f380 260deg, #3bef65 270deg, #2ce947 280deg, #3fe325 290deg, #80df1b 300deg, #b5da1b 310deg, #e1d61c 320deg, #f5cc1d 330deg, #f5bd1b 340deg, #f3ad19 350deg, #f39d17 360deg);
+  --sortie: cubic-bezier(0.16, 1, 0.3, 1);
+  --q-masque: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1677 1344'%3E%3Cpath fill-rule='evenodd' d='M1644.08 204.01C1697.70 309.51 1506.84 518.93 1196.24 714.82Q943.97 1015.50 695.36 1320.00Q843.80 1077.86 987.78 834.37C978.09 839.43 968.32 844.45 958.49 849.45C513.60 1075.57 99.24 1153.20 32.99 1022.85C3.29 964.41 48.61 874.08 147.75 771.82C146.22 764.33 145.42 756.57 145.42 748.63C145.42 684.90 197.08 633.23 260.82 633.23C273.83 633.23 286.34 635.38 298.01 639.35C411.55 551.35 554.58 460.97 715.83 378.81C689.24 345.26 636.22 345.18 509.86 329.00C763.86 296.48 721.52 329.00 763.86 24.00C794.20 242.64 781.04 287.84 864.72 307.88C1250.91 136.66 1585.16 88.08 1644.08 204.01ZM1397.10 283.98C1354.19 202.04 1150.91 219.36 901.90 314.65C931.47 318.93 969.24 322.78 1017.86 329.00C763.86 361.52 806.19 329.00 763.86 634.00C745.12 498.98 742.97 430.11 724.36 392.45C707.46 400.78 690.48 409.40 673.45 418.32C534.26 491.20 413.09 572.57 321.81 650.65C354.48 671.03 376.22 707.29 376.22 748.63C376.22 812.36 324.55 864.03 260.82 864.03C223.78 864.03 190.82 846.59 169.71 819.47C142.71 865.99 135.04 906.40 150.85 936.59C206.37 1042.61 530.36 982.46 874.50 802.25C1218.65 622.04 1452.62 390.00 1397.10 283.98ZM293.41 664.90C282.96 660.83 271.58 665.00 268.00 674.22C264.41 683.43 269.97 694.19 280.42 698.26C290.87 702.33 302.25 698.16 305.83 688.94C309.42 679.73 303.86 668.97 293.41 664.90Z'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+/* La page défile d’une vue à la suivante : le défilement choisit la vue, rien ne glisse à l’écran */
+html { background: var(--bg); -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-snap-type: y mandatory; overscroll-behavior-y: none; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: var(--t-texte); line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+h1, h2, p { margin: 0; font-weight: 400; font-size: inherit; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+/* La main au-dessus du logo. Les boutons gardent leur propre curseur */
+.sur-logo { cursor: grab; }
+.tenu, .tenu * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+::selection { background: var(--ink); color: var(--bg); }
+
+.pistes i { display: block; height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
+
+/* Le ciel : la toile couvre la fenêtre, sous tout le reste */
+.ciel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+
+/* Le grain : la tuile argentique d’Épure, qui change de place dix fois par seconde comme un grain de pellicule.
+   La tuile fait 512 px pour 256 px affichés */
+.ep-fond { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.ep-fond::before { content: ""; position: absolute; inset: -256px; background-size: 256px 256px; opacity: var(--grain-opacity); animation: grain 0.8s steps(1, end) infinite; will-change: transform; }
+/* Le grain se charge après les polices et les sons de l’arrivée : sur une connexion lente, il ne leur prend pas la bande passante */
+.grain .ep-fond::before, html:not(.js) .ep-fond::before { background-image: url("../fond/grain-blanc.png"); }
+@keyframes grain {
+  0% { transform: translate3d(0, 0, 0); }
+  12.5% { transform: translate3d(-97px, 61px, 0); }
+  25% { transform: translate3d(43px, -118px, 0); }
+  37.5% { transform: translate3d(-171px, -39px, 0); }
+  50% { transform: translate3d(112px, 87px, 0); }
+  62.5% { transform: translate3d(-29px, -183px, 0); }
+  75% { transform: translate3d(-141px, 129px, 0); }
+  87.5% { transform: translate3d(76px, -67px, 0); }
+}
+
+.ep-label { font-family: var(--font-mono); font-size: var(--t-label); line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+.ep-meta { font-family: var(--font-mono); font-size: var(--t-label); line-height: 1.4; letter-spacing: 0.06em; color: var(--ink-faint); }
+.ep-link { color: var(--ink-muted); transition: color 120ms linear; }
+.ep-link:hover { color: var(--ink); }
+.ep-btn { height: calc(var(--t-texte) * 2.15); padding: 0 1.05em 0 1.2em; border-radius: 99px; background: var(--button-bg); color: var(--button-ink); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ep-btn svg { flex: 0 0 auto; transition: transform 520ms var(--sortie); }
+.ep-btn svg path { stroke: var(--button-ink); }
+.ep-btn[data-sens="retour"] svg { transform: rotate(180deg); }
+[lang="ja"] { font-family: var(--font-sans); letter-spacing: 0; }
+
+/* Pile : plusieurs états au même endroit, un seul visible. La case prend la taille du plus grand, rien ne bouge autour */
+.pile { display: grid; }
+.pile > * { grid-area: 1 / 1; min-width: 0; transition: opacity 320ms linear, transform 720ms var(--sortie), filter 420ms linear; }
+.pile > [data-pos="-1"], .pile > [data-pos="1"] { opacity: 0; pointer-events: none; }
+.pile > [data-pos="-1"] { transform: translate3d(0, calc(var(--pas, 6px) * -1), 0); }
+.pile > [data-pos="1"] { transform: translate3d(0, var(--pas, 6px), 0); }
+/* Les petits textes changent l’un après l’autre : l’ancien s’efface en montant, puis le nouveau arrive d’un peu plus bas, ligne par ligne */
+.etiquette > *, .apropos > * { transition: opacity 240ms cubic-bezier(0.4, 0, 1, 1), transform 360ms cubic-bezier(0.4, 0, 1, 1), filter 240ms linear; }
+.etiquette > [data-pos="-1"], .etiquette > [data-pos="1"], .apropos > [data-pos="-1"], .apropos > [data-pos="1"] { filter: blur(3px); }
+.etiquette > [data-pos="0"], .apropos > [data-pos="0"] { transition: opacity 520ms cubic-bezier(0.2, 0, 0, 1) 200ms, transform 900ms var(--sortie) 200ms, filter 520ms linear 200ms; }
+.apropos > [data-pos="0"] > * { animation: ligne-monte 900ms var(--sortie) 200ms both; }
+.apropos > [data-pos="0"] > :nth-child(2) { animation-delay: 280ms; }
+.apropos > [data-pos="0"] > :nth-child(3) { animation-delay: 360ms; }
+@keyframes ligne-monte { from { opacity: 0; transform: translate3d(0, 9px, 0); filter: blur(3px); } }
+.saute, .saute * { transition: none !important; }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* —— L’écran —— */
+.app { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+.barre { flex: 0 0 var(--header-height); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--marge); }
+.barre .genre { white-space: nowrap; }
+.barre .espace { flex: 1 1 auto; }
+.barre .langue { padding: 0 10px; height: 30px; display: inline-flex; align-items: center; }
+/* Le son : coupé au départ. L’étoile marque qu’il est choisi, comme dans le sommaire. Rien ne bouge quand on le change */
+.barre .son { padding: 0 10px; height: 30px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.barre .son[hidden] { display: none; }
+.son[aria-pressed="true"] { color: var(--ink); }
+.barre .ep-btn .pile { --pas: 5px; }
+
+.travail { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--marge) 30px; }
+
+/* —— La zone de travail : le Q y vit, les deux kanji s’y écrivent —— */
+.scene { position: relative; flex: 1 1 auto; min-height: 120px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+
+.kanji { position: absolute; left: -0.045em; top: clamp(4px, 2.4vh, 26px); display: flex; font-size: min(16vh, 11vw, 176px); line-height: 1; pointer-events: none; }
+.kanji svg { display: block; width: 1em; height: 1em; overflow: visible; }
+.kanji svg + svg { margin-left: -0.02em; }
+.kanji .trace path { fill: none; stroke: var(--ink-muted); stroke-width: var(--trait, 4); stroke-dasharray: 1; stroke-dashoffset: 1; stroke-opacity: 0;
+  transition: stroke-dashoffset 900ms var(--sortie), stroke-opacity 400ms linear, stroke 500ms linear; }
+.kanji .plein { fill: var(--ink); fill-opacity: 0; animation: mouiller 1900ms cubic-bezier(0.32, 0, 0.67, 0); }
+/* En quittant le signe, l’arrivée de l’encre se rejoue exactement à l’envers, pendant que l’autre signe se remplit :
+   même durée, rythme inversé (lent puis de plus en plus vite), l’encre regrisée remonte jusqu’au point où elle était tombée */
+.kanji .goutte { transform-box: fill-box; transform-origin: center; transform: scale(0.001); transition: transform 1900ms cubic-bezier(0.32, 0, 0.67, 0); }
+@keyframes mouiller { from { fill-opacity: 1; } to { fill-opacity: 0.6; } }
+/* Le nom : tous les contours des deux signes se tracent ensemble. Le temps puis l’espace : l’encre se répand dans chacun à son tour */
+[data-etat="1"] .kanji .trace path, [data-etat="2"] .kanji .trace path, [data-etat="3"] .kanji .trace path { stroke-dashoffset: 0; stroke-opacity: 1; transition: stroke-dashoffset 1350ms cubic-bezier(0.65, 0, 0.35, 1) 250ms, stroke-opacity 300ms linear 250ms, stroke 500ms linear; }
+[data-etat="1"] .kanji svg + svg .trace path { transition-delay: 800ms, 800ms, 0ms; }
+[data-etat="2"] .kanji svg:first-child .plein, [data-etat="3"] .kanji svg + svg .plein { fill-opacity: 1; transition: none; animation: secher 2400ms cubic-bezier(0.33, 1, 0.68, 1); }
+[data-etat="2"] .kanji svg:first-child .goutte, [data-etat="3"] .kanji svg + svg .goutte { transform: scale(1); transition: transform 1900ms cubic-bezier(0.33, 1, 0.68, 1); }
+@keyframes secher { from { fill-opacity: 0.6; } to { fill-opacity: 1; } }
+[data-etat="2"] .kanji svg + svg .trace path, [data-etat="3"] .kanji svg:first-child .trace path { stroke: var(--ink-faint); stroke-opacity: 0.6; }
+
+/* Le sommaire : cinq vues, l’étoile marque celle où l’on est */
+.rail { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; z-index: 3; }
+.rang { display: flex; align-items: center; gap: 10px; height: 27px; padding-left: 16px; color: var(--ink-faint); transition: color 160ms linear; white-space: nowrap; }
+.rang .nm { font-family: var(--font-mono); font-size: var(--t-label); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0; transform: translate3d(6px, 0, 0); transition: opacity 200ms linear, transform 520ms var(--sortie); }
+.rail:hover .nm, .rail:focus-within .nm { opacity: 1; transform: none; }
+.rang:hover, .rang[aria-current="true"] { color: var(--ink); }
+/* La marque : un point, ou l’étoile rouge quand c’est choisi */
+.marque { position: relative; width: 11px; height: 11px; flex: 0 0 auto; }
+.marque::before { content: ""; position: absolute; left: 4px; top: 4px; width: 3px; height: 3px; border-radius: 50%; background: var(--ink-faint); opacity: 0.7; transition: opacity 160ms linear; }
+.marque .etoile { position: absolute; inset: 0; color: var(--accent); opacity: 0; transform: scale(0.3) rotate(-90deg); transition: opacity 160ms linear, transform 620ms var(--sortie); }
+.marque .etoile path { fill: currentColor; }
+.rang[aria-current="true"] .etoile, .son[aria-pressed="true"] .etoile { opacity: 1; transform: none; }
+.rang[aria-current="true"] .marque::before, .son[aria-pressed="true"] .marque::before { opacity: 0; }
+
+/* Secours sans WebGL 2 : le même Q, fixe, en CSS */
+.q-secours { display: none; position: absolute; left: 50%; top: 50%; width: min(86%, 900px); max-height: 90%; aspect-ratio: 1677 / 1344; transform: translate(-50%, -50%); overflow: hidden;
+  -webkit-mask: var(--q-masque) center / contain no-repeat; mask: var(--q-masque) center / contain no-repeat; }
+.q-secours i { position: absolute; left: 50%; top: 45.64%; width: 440%; aspect-ratio: 1; background: var(--q-spectre); transform: translate(-50%, -50%) rotate(-26.94deg) scaleY(0.293); }
+.sans-gl .ciel { display: none; }
+.sans-gl .q-secours, html:not(.js) .q-secours { display: block; }
+html:not(.js) .ciel { display: none; }
+html:not(.js) .pile > * + * { display: none; }
+
+/* —— Le bas : le filet, l’étiquette, le grand titre, la description —— */
+.pied { position: relative; padding-top: 18px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 40px; }
+.pied::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); transform-origin: 0 50%; transition: transform 1100ms var(--sortie); }
+.identite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.etiquette { --pas: 4px; white-space: nowrap; }
+
+.noms { font-family: var(--font-display); font-weight: 400; font-size: clamp(52px, min(14vw, 15.5vh), 132px); line-height: 0.95; letter-spacing: -0.03em; padding-bottom: 0.07em; white-space: nowrap; margin-left: -0.02em;
+  clip-path: inset(0 -1em -0.04em -1em); }   /* au repos, l’encre des titres tient sous le haut de la boîte : les lettres qui passent s’arrêtent à 10 px de l’étiquette */
+/* Pendant le passage de jikū à JiQ, plus de place sous la ligne : les jambages flous ne sont plus coupés. Les titres, eux, arrivent toujours de sous un bord net */
+.noms.ample { clip-path: inset(-0.1em -1em -0.34em -1em); }
+/* Chaque lettre monte de sous le titre et repart par le haut, l’une après l’autre */
+.noms > * { opacity: 1 !important; transform: none !important; filter: none !important; transition: visibility 0s; }
+.noms > [data-pos="1"], .noms > [data-pos="-1"] { visibility: hidden; transition: visibility 0s linear 950ms; }
+.noms .l { display: inline-block; transition: transform 820ms var(--sortie), opacity 240ms linear; transition-delay: calc(var(--i) * 26ms), calc(var(--i) * 26ms + 40ms); will-change: transform; }
+.noms > [data-pos="1"] .l { transform: translate3d(0, 1.3em, 0); opacity: 0; }
+.noms > [data-pos="-1"] .l { transform: translate3d(0, -1.3em, 0); opacity: 0; }
+/* En partant, la lettre s’efface avant d’atteindre le bord : rien ne passe sur l’étiquette */
+.noms > [data-pos="1"] .l, .noms > [data-pos="-1"] .l { transition: transform 620ms cubic-bezier(0.5, 0, 0.75, 0), opacity 260ms linear; transition-delay: calc(var(--i) * 14ms), calc(var(--i) * 14ms + 200ms); }
+
+/* Le nom : « jikū » devient « JiQ ». Deux fentes changent de lettre et de largeur, le i ne bouge pas */
+.fente { display: inline-grid; vertical-align: baseline; transition: width 1000ms var(--sortie); }
+.fente > * { grid-area: 1 / 1; justify-self: start; transition: opacity 380ms linear, transform 1000ms var(--sortie), filter 480ms linear; }
+.fente .apres { opacity: 0; transform: translate3d(0, -0.12em, 0); filter: blur(10px); }
+/* La fente du j a d’emblée la largeur du J, le j calé contre le i : le i ne bouge jamais */
+.f1 { width: calc(var(--f1b, 0.3) * 1em); }
+.f1 .avant { justify-self: end; }
+.f3 { width: calc(var(--f3a, 1.1) * 1em); }
+/* Lettre par lettre : le j devient J, puis kū cède la place à la dernière lettre, sans se presser */
+.mue .f3 { width: calc(var(--f3b, 0.8) * 1em); transition: width 1600ms cubic-bezier(0.65, 0, 0.35, 1) 750ms; }
+.mue .fente .avant { opacity: 0; transform: translate3d(0, 0.12em, 0); filter: blur(10px); transition: opacity 900ms linear, transform 1400ms var(--sortie), filter 900ms linear; }
+.mue .fente .apres { opacity: 1; transform: none; filter: none; transition: opacity 1000ms linear 550ms, transform 1400ms var(--sortie) 350ms, filter 1000ms linear 550ms; }
+.mue .f3 .avant { transition-delay: 550ms; }
+.mue .f3 .apres { transition-delay: 1100ms, 900ms, 1100ms; }
+
+.apropos { --pas: 10px; flex: 1 1 230px; max-width: calc(var(--t-texte) * 25.4); padding-bottom: 0.6vh; margin-bottom: 8px; }
+.apropos > * { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.apropos p { color: var(--ink-muted); font-size: var(--t-texte); line-height: 1.55; text-wrap: balance; }
+.apropos p:first-child { color: var(--ink); }
+.apropos .ep-meta { margin-top: 8px; }
+.adresse { margin-top: 0.7em; font-size: var(--t-texte); line-height: 1.55; font-weight: 500; color: var(--ink); text-decoration: none; transition: color 140ms linear; }
+.adresse:hover { color: var(--accent); }
+.apropos > [data-pos="0"] > :nth-child(4) { animation-delay: 440ms; }
+
+/* —— Arrivée : rien ne bouge avant que le Q se trace —— */
+.entree .barre > *, .entree .etiquette, .entree .apropos, .entree .rail { opacity: 0; }
+.entree .pied::before { transform: scaleX(0); }
+.entree .noms > [data-pos="0"] .l { transform: translate3d(0, 1.3em, 0); opacity: 0; }
+.barre > *, .etiquette, .apropos, .rail { transition: opacity 700ms linear; }
+.arrive-1 .barre > * { opacity: 1; }
+.arrive-2 .pied::before { transform: none; }
+.arrive-2 .etiquette { opacity: 1; transition-delay: 250ms; }
+.arrive-2 .noms > [data-pos="0"] .l { transform: none; opacity: 1; transition: transform 1000ms var(--sortie), opacity 260ms linear; transition-delay: calc(180ms + var(--i) * 34ms); }
+.arrive-3 .apropos, .arrive-3 .rail { opacity: 1; }
+/* Filet de sécurité : si le script ne vient pas, tout apparaît quand même au bout de 8 s */
+.figer *, .figer *::before, .figer *::after { transition: none !important; }
+.traverse .etiquette, .traverse .apropos, .traverse .rail { opacity: 0; transition: opacity 160ms linear; }
+@keyframes montrer { to { opacity: 1; transform: none; } }
+.entree .barre > *, .entree .etiquette, .entree .apropos, .entree .rail, .entree .pied::before, .entree .noms > [data-pos="0"] .l { animation: montrer 500ms linear 8s forwards; }
+
+/* —— Écran d’entrée : le logo au trait, « Entrer » dessous. Toute la page est la porte —— */
+.porte { position: fixed; inset: 0; z-index: 60; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: opacity 500ms linear; -webkit-tap-highlight-color: transparent; }
+.porte[hidden] { display: none; }
+.porte:focus { outline: none; }
+.porte .porte-mot { position: absolute; left: var(--porte-x, 50%); top: var(--porte-y, 82%); transform: translateX(-50%); color: inherit; animation: respirer 2600ms ease-in-out infinite alternate; transition: color 300ms linear; }
+.porte:hover .porte-mot, .porte:focus-visible .porte-mot { color: var(--ink); }
+.porte:focus-visible .porte-mot { outline: 1px solid var(--ink-faint); outline-offset: 8px; }
+.porte.partie { opacity: 0; pointer-events: none; }
+@keyframes respirer { from { opacity: 0.5; } to { opacity: 1; } }
+html.attente, html.verrou { overflow: hidden; }
+/* Pendant l’attente, le filet de sécurité de l’arrivée ne montre rien derrière la porte */
+.attente .barre > *, .attente .etiquette, .attente .apropos, .attente .rail, .attente .pied::before, .attente .noms > [data-pos="0"] .l,
+.vivant .barre > *, .vivant .etiquette, .vivant .apropos, .vivant .rail, .vivant .pied::before, .vivant .noms > [data-pos="0"] .l { animation: none; }
+
+/* La dernière vue a une ligne de plus, l’adresse : les autres textes gardent leur place en bas */
+@media (min-width: 761px) { .apropos > div { align-self: end; min-height: calc(var(--t-texte) * 3.1 + var(--t-label) * 1.4 + 12px); } }
+
+/* —— Fenêtre étroite —— */
+@media (max-width: 760px) {
+  :root { --marge: 20px; }
+  .travail { padding-bottom: 22px; }
+  .pied { gap: 10px 40px; }
+  .apropos { flex: 1 1 100%; max-width: none; margin-bottom: 0; min-height: 86px; }
+  .rang .nm { display: none; }
+  .rang { height: 22px; padding-left: 14px; }
+  .rail { right: -6px; top: 46%; }
+  .kanji { font-size: min(11vh, 19vw); top: 0; }
+}
+/* Très étroit : le son prend la place du genre, à gauche de la barre */
+@media (max-width: 480px) {
+  .barre .genre { display: none; }
+  .barre .son { order: -1; padding-left: 0; }
+}
+@media (max-height: 520px) { .kanji { font-size: 20vh; } .apropos .ep-meta { display: none; } }
+
+/* —— Changer de langue : le même mouvement qu’un changement de vue —— */
+html .lg-part { opacity: 0 !important; transform: translate3d(0, -6px, 0) !important; filter: blur(3px) !important; transition: opacity 240ms cubic-bezier(0.4, 0, 1, 1), transform 360ms cubic-bezier(0.4, 0, 1, 1), filter 240ms linear !important; }
+html .lg-arrive { opacity: 0 !important; transform: translate3d(0, 9px, 0) !important; filter: blur(3px) !important; transition: none !important; }
+html .lg-pose { transition: opacity 520ms cubic-bezier(0.2, 0, 0, 1), transform 900ms var(--sortie), filter 520ms linear !important; }
+html .noms > .lg-lettres-part .l { transform: translate3d(0, -1.3em, 0) !important; opacity: 0 !important; transition: transform 620ms cubic-bezier(0.5, 0, 0.75, 0), opacity 260ms linear !important; transition-delay: calc(var(--i) * 14ms), calc(var(--i) * 14ms + 200ms) !important; }
+html .noms > .lg-lettres-arrive .l { transform: translate3d(0, 1.3em, 0) !important; opacity: 0 !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

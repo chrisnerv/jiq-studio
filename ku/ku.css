@@ -1,0 +1,58 @@
+/* JiQ Studio — Kū : son bouton dans la barre et le passage vers sa pièce */
+
+/* —— Le bouton : l’étoile rouge du logo et son nom, dans la typographie de la barre —— */
+.barre .ku { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; color: var(--ink); white-space: nowrap; }
+.barre .ku[hidden] { display: none; }
+.ku .etoile-ku { flex: 0 0 auto; overflow: visible; fill: var(--accent); transition: transform 620ms var(--sortie), filter 400ms linear; }
+.ku > span { transition: color 160ms linear; }
+@media (hover: hover) {
+  .ku:hover .etoile-ku { transform: rotate(90deg) scale(1.25); filter: drop-shadow(0 0 6px rgb(255 77 61 / 0.7)); }
+}
+.ku:focus-visible .etoile-ku { transform: rotate(90deg) scale(1.25); }
+/* Sur la vue « L’espace », dont le signe se lit kū, son étoile scintille une fois */
+@keyframes scintille { 0%, 100% { transform: none; filter: none; } 38% { transform: rotate(90deg) scale(1.7); filter: drop-shadow(0 0 9px rgb(255 77 61 / 0.9)); } 100% { transform: rotate(180deg); } }
+.pret .app[data-etat="3"] .etoile-ku { animation: scintille 1700ms var(--sortie) 1300ms 1; }
+
+/* —— Le passage —— */
+#passageKu { position: fixed; inset: 0; z-index: 50; overflow: hidden; overscroll-behavior: contain; touch-action: none; outline: none; color: var(--ink); }
+#passageKu[hidden], #passageKu [hidden] { display: none; }
+/* Le filet de la page reste en place pendant le passage, puis Kū le reprend à la même hauteur : c’est le même */
+#passageKu::before { content: ""; position: absolute; left: calc(var(--marge) + env(safe-area-inset-left, 0px)); right: calc(var(--marge) + env(safe-area-inset-right, 0px)); top: var(--ku-filet, -9px); height: 1px; background: var(--line); }
+#passageKu.la::before { visibility: hidden; }
+#passageKu { --bord-g: env(safe-area-inset-left, 0px); --bord-d: env(safe-area-inset-right, 0px); --bord-b: env(safe-area-inset-bottom, 0px); }
+#kuPiece, #kuVol { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; pointer-events: none; }
+#kuPiece { opacity: 0; outline: none; color-scheme: dark; }
+#passageKu.la #kuPiece { pointer-events: auto; }
+#passageKu.la #kuVol { visibility: hidden; }
+#kuSortie { position: absolute; left: var(--marge); top: 0; height: var(--header-height); padding: 0; display: inline-flex; align-items: center; animation: ku-vient 500ms linear; }
+#kuPanne { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; text-wrap: balance; line-height: 1.5; animation: ku-vient 500ms linear; }
+#kuPanne .ep-btn { padding: 0 1.2em; }
+@keyframes ku-vient { from { opacity: 0; } }
+
+/* Les textes et la barre s’effacent avec le logo, le ciel et son grain restent. L’étoile du bouton, elle, s’est envolée */
+.app { transition: opacity 700ms linear 330ms, visibility 0s; }
+.chez-ku .app { opacity: 0; visibility: hidden; transition: opacity 420ms linear, visibility 0s linear 420ms; }
+.ku-vol .etoile-ku { visibility: hidden; animation: none !important; }
+html.chez-ku { overscroll-behavior: none; scroll-snap-type: none; }
+@media (prefers-reduced-motion: reduce) { .app, .chez-ku .app { transition: none; } .etoile-ku { animation: none !important; } }
+
+/* —— Fenêtre étroite : elle prend la place du genre, à gauche. Le son reste avec la langue et la suite —— */
+@media (max-width: 640px) {
+  .barre .genre { display: none; }
+  .barre .ku { order: -2; padding: 0; }
+  .barre .son { order: 0; padding: 0 6px; }
+  .barre { gap: 8px; }
+  .barre .langue { padding: 0 6px; }
+}
+@media (max-width: 400px) {
+  .barre { gap: 4px; }
+  .barre .ku, .barre .son { gap: 6px; }
+  .barre .ep-btn { padding: 0 0.95em 0 1.05em; gap: 6px; }
+}
+@media (max-width: 374px) {
+  .barre { gap: 2px; padding: 0 16px; }
+  .barre .son, .barre .langue { padding: 0 5px; }
+  .barre .ep-btn { padding: 0 0.8em 0 0.9em; }
+}
+/* Sur les tout petits écrans, il ne reste que son nom */
+@media (max-width: 351px) { .ku-long { display: none; } }

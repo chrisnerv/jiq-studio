@@ -1,0 +1,34 @@
+Sons du site JiQ Studio
+
+Les sons viennent d’Epidemic Sound (epidemicsound.com), téléchargés les 19 et 20 décembre 2026.
+
+fond.mp3
+  ES_Designed, Drone, Scifi Ambience, Spaceship, Dark, Eerie 02
+  identifiant f2aa237b-e3c1-4e41-9a63-a44425a1eb95
+  extrait de 40 s à 93 s, monté en boucle de 45,43 s, 32 kHz, 80 kbit/s
+
+nappe.mp3
+  ES_Designed, Ethereal, Synth Pad, Airy, Celestial
+  identifiant 69d2a9d4-fa30-4139-baae-cddb2fd2a378
+  extrait de 22 s à 78 s, monté en boucle de 47,14 s, 32 kHz, 64 kbit/s
+  jouée une quinte plus bas dans la page
+
+souffle.mp3
+  ES_Designed, Whoosh, Soft Airy
+  identifiant 073cf199-3d1b-4a67-9128-a5abd13870ff
+
+trace.mp3
+  ES_Swooshes, Whoosh, Soft, Clean
+  identifiant f8576ec3-e1ec-4d36-992e-06f8e5574837
+  fin raccourcie à 2,8 s
+
+accord.mp3 et accords.mp3
+  ES_User Interface, Beep, Soft Chord, Details, Low Tone, High Freq Details
+  identifiant ec3eb799-5218-478d-acef-05412fc3ab04
+  une quinte si et fa dièse en quatre prises : la première dans accord.mp3, les trois autres dans accords.mp3
+  chaque coup en joue une à tour de rôle, accordée dans la page sur les notes du fond
+  remplace depuis le 20 décembre 2026 le tintement ES_Magic, Shimmer, Shing, Ringing Chime
+
+Le souffle et le tracé sont ramenés à −3 dB de crête, l’accord à −1,5 dB, la nappe à −20 LUFS, le fond à −21 LUFS.
+Le fond est en ré. La nappe, en la à l’origine, tombe en ré une fois descendue d’une quinte.
+L’accord est transposé dans la page pour tomber sur des notes de leur gamme.
