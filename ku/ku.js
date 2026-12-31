@@ -21,7 +21,7 @@
      donc jamais pendant que Kū arrive. Cette fonction ne connaît que son port : si le navigateur refuse un second fil, elle tourne dans la page.
      Un paquet est un fichier .js : une ligne d’en-tête, puis des données. L’hébergeur compresse ces fichiers, l’atelier les lit comme du texte
      et sait donc où il en est. Une coupure est reprise deux fois avant de renoncer, un arrêt de quinze secondes compte pour une coupure */
-  var VERSION = '26ae325d01', POIDS = {reelle: 2181844, modele: 1978992, textures: 2870190, 'voix-accueil': 282192, 'voix-mots': 676111, 'voix-scenes': 1648641, 'voix-ralenti': 3023199};   // le poids de chaque paquet une fois décompressé, pour l’avancée
+  var VERSION = '8899c1cfad', POIDS = {reelle: 2186006, modele: 1978992, textures: 2870190, 'voix-accueil': 282192, 'voix-mots': 663399, 'voix-scenes': 1648641, 'voix-ralenti': 2994464};   // le poids de chaque paquet une fois décompressé, pour l’avancée
   function atelier(port, ici, version, seul) {
     'use strict';
   /* Un décodeur FLAC pour une voix seule, en 16 bits. Les prises voyagent compressées sans perte et ressortent au bit près,
@@ -437,7 +437,7 @@
   /* Le cadre se charge en même temps que le portrait. Sa page n’attend plus que les données pour s’animer */
   function amener() {
     var f = cadre = document.createElement('iframe'), ce = tour;
-    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=f7bcbf1f';
+    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=3f38b09b';
     f.onload = function () {                                                // une page d’erreur du navigateur n’est pas la pièce
       var bonne = false; try { bonne = !!f.contentDocument.getElementById('frame'); } catch (e) {}
       if (!bonne && ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau');

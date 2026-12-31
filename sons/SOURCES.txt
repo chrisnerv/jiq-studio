@@ -29,6 +29,11 @@ accord.mp3 et accords.mp3
   chaque coup en joue une à tour de rôle, accordée dans la page sur les notes du fond
   remplace depuis le 20 décembre 2026 le tintement ES_Magic, Shimmer, Shing, Ringing Chime
 
+Le souffle de Kū sur sa mèche, dans les paquets de voix du dossier ku
+  ES_Human, Blow, Blow, Breathe
+  identifiant 4a2bab4d-ca80-4819-9026-1359511a8c76
+  téléchargé le 31 décembre 2026, refait plus rond et plus doux
+
 Le souffle et le tracé sont ramenés à −3 dB de crête, l’accord à −1,5 dB, la nappe à −20 LUFS, le fond à −21 LUFS.
 Le fond est en ré. La nappe, en la à l’origine, tombe en ré une fois descendue d’une quinte.
 L’accord est transposé dans la page pour tomber sur des notes de leur gamme.
