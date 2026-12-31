@@ -438,7 +438,7 @@
   /* Le cadre se charge en même temps que le portrait. Sa page n’attend plus que les données pour s’animer */
   function amener() {
     var f = cadre = document.createElement('iframe'), ce = tour;
-    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=39cd3c9b';
+    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=41ed3259';
     f.onload = function () {                                                // une page d’erreur du navigateur n’est pas la pièce
       var bonne = false; try { bonne = !!f.contentDocument.getElementById('frame'); } catch (e) {}
       if (!bonne && ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau');
