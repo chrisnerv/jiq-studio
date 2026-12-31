@@ -21,7 +21,7 @@
      donc jamais pendant que Kū arrive. Cette fonction ne connaît que son port : si le navigateur refuse un second fil, elle tourne dans la page.
      Un paquet est un fichier .js : une ligne d’en-tête, puis des données. L’hébergeur compresse ces fichiers, l’atelier les lit comme du texte
      et sait donc où il en est. Une coupure est reprise deux fois avant de renoncer, un arrêt de quinze secondes compte pour une coupure */
-  var VERSION = 'b5c560aa8d', POIDS = {modele: 1978992, textures: 2870190, 'voix-accueil': 282192, 'voix-mots': 634841, 'voix-scenes': 1648641, 'voix-ralenti': 2907420};   // le poids de chaque paquet une fois décompressé, pour l’avancée
+  var VERSION = '26ae325d01', POIDS = {reelle: 2181844, modele: 1978992, textures: 2870190, 'voix-accueil': 282192, 'voix-mots': 676111, 'voix-scenes': 1648641, 'voix-ralenti': 3023199};   // le poids de chaque paquet une fois décompressé, pour l’avancée
   function atelier(port, ici, version, seul) {
     'use strict';
   /* Un décodeur FLAC pour une voix seule, en 16 bits. Les prises voyagent compressées sans perte et ressortent au bit près,
@@ -79,7 +79,7 @@
     }
     return { hz: hz, son: sortie };
   }
-    var vues = [], toutes = false, reveil = null, banques = {}, file = [], occupe = false;
+    var tete = null, vues = [], toutes = false, reveil = null, banques = {}, file = [], occupe = false;
     function dire(m, objets) { try { port.postMessage(m, objets || []); } catch (e) { port.postMessage(m); } }
     /* Le contenu d’un paquet, sans son en-tête. Un paquet d’une autre version, gardé par le navigateur, est redemandé une fois à la source */
     function charger(nom, essai) {
@@ -168,6 +168,12 @@
         faites[i].then(function (b) { lot.push(b); poids += (b.width || 300) * (b.height || 300); i++; if (poids > 4e5) envoyer(); suite(); });
       })();
     }
+    /* Les photos de Kū réelle, décompressées toutes ensemble à chaque visite */
+    function ouvrirTete() {
+      var peut = typeof createImageBitmap === 'function';
+      Promise.all(tete.vues.map(function (b) { return (peut ? createImageBitmap(b, { premultiplyAlpha: 'premultiply', imageOrientation: 'none' }) : Promise.resolve(b)).catch(function () { return b; }); }))
+        .then(function (l) { dire({ genre: 'tete', noms: tete.noms, images: l, donnees: tete.donnees }, l.filter(function (b) { return !(b instanceof Blob); })); });
+    }
     /* Les prises de voix, une par une. Celle qu’on réclame passe devant */
     function avancer() {
       if (occupe || !file.length) return;
@@ -181,6 +187,7 @@
     }
     function lire(nom, t) {
       if (nom === 'textures') { dire({ genre: 'lu', nom: nom, prises: [] }); return; }   // déjà lues en chemin
+      if (nom === 'reelle') { t = JSON.parse(t); tete = { noms: Object.keys(t.images), donnees: t.donnees }; tete.vues = tete.noms.map(function (n) { return new Blob([octets(t.images[n])], { type: 'image/webp' }); }); dire({ genre: 'lu', nom: nom, prises: [] }); return; }
       var d = JSON.parse(t), prises = [];
       if (nom === 'modele') { t = deplier(d); dire({ genre: 'lu', nom: nom, prises: prises, modele: d.modele }, t); return; }
       Object.keys(d).forEach(function (b) {
@@ -192,6 +199,7 @@
     port.onmessage = function (ev) {
       var m = ev.data, i;
       if (m.genre === 'images') donner(m.visite);
+      else if (m.genre === 'tete') ouvrirTete();
       else if (m.genre === 'prise') { i = file.indexOf(m.id); if (i >= 0) file.splice(i, 1); file.unshift(m.id); avancer(); }
       else charger(m.nom, m.essai || 0).then(function (t) { lire(m.nom, t); }).catch(function (e) { dire({ genre: 'erreur', nom: m.nom, message: String(e) }); });
     };
@@ -228,6 +236,7 @@
   function recevoir(ev) {
     var m = ev.data, a = attentes[m.nom];
     if (m.genre === 'images') rangerVues(m);
+    else if (m.genre === 'tete') { if (attendTete) { attendTete(m); attendTete = null; } else m.images.forEach(rendre); }
     else if (m.genre === 'prise') voix.pcm[m.id] = { hz: m.hz, son: m.son };
     else if (m.genre === 'avancee') recu[m.nom] = m.recu;
     else if (a) {
@@ -258,8 +267,13 @@
     noms.forEach(function (n) { total += POIDS[n]; fait += Math.min(recu[n] || 0, POIDS[n]); });
     return total ? fait / total : 1;
   }
-  var PORTRAIT = ['modele', 'textures'];
-  function portrait() { return Promise.all(PORTRAIT.map(lire)); }
+  /* Deux portraits, et un seul téléchargé : celui du dernier passage, ou celui qui accueille les nouveaux venus */
+  var ACCUEIL = 'reelle', PORTRAITS = { reelle: ['reelle'], dessin: ['modele', 'textures'] }, choix = null, attendTete = null;
+  function lequel() {
+    if (!choix) { try { choix = localStorage.getItem('jiq.ku.portrait'); } catch (e) {} if (!PORTRAITS[choix]) choix = ACCUEIL; }
+    return choix;
+  }
+  function portrait() { return Promise.all(PORTRAITS[lequel()].map(lire)); }
 
   /* Les images de la visite en cours. Une image arrivée trop tard, ou après un départ, est rendue tout de suite */
   var visite = 0, vues = null, premieres = null;
@@ -423,13 +437,13 @@
   /* Le cadre se charge en même temps que le portrait. Sa page n’attend plus que les données pour s’animer */
   function amener() {
     var f = cadre = document.createElement('iframe'), ce = tour;
-    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=1d82f933';
+    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=f7bcbf1f';
     f.onload = function () {                                                // une page d’erreur du navigateur n’est pas la pièce
       var bonne = false; try { bonne = !!f.contentDocument.getElementById('frame'); } catch (e) {}
       if (!bonne && ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau');
     };
     boite.insertBefore(f, toile);
-    premieres = demanderVues();                                             // ses images se décompressent déjà, pendant que la pièce s’ouvre
+    premieres = lequel() === 'dessin' ? demanderVues() : null;                                             // ses images se décompressent déjà, pendant que la pièce s’ouvre
     portrait().then(function () { if (ce === tour) approvisionner(); }, function () { if (ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau'); });
   }
   function echouer(genre) {
@@ -518,7 +532,7 @@
   function dessiner(v, t, attente) {
     c.clearRect(0, 0, L, H);
     var petit = Math.min(L, H), fin = { x: 0.63 * L, y: 0.493 * H }, mx = L * 0.5, my = H * 0.448;
-    if (piece) { var r = piece.frame.getBoundingClientRect(); fin = { x: r.x + r.width * 0.7255, y: r.y + r.height * 0.495 }; }
+    if (piece) { var r = piece.frame.getBoundingClientRect(); var bj = piece.bijou || [0.7255, 0.495]; fin = { x: r.x + r.width * bj[0], y: r.y + r.height * bj[1] }; }
     /* Deux élans qui se passent le relais : du bouton au milieu du ciel, puis du milieu à sa boucle d’oreille. Quand le portrait est là à temps,
        le second part avant la fin du premier, et l’étoile ne marque aucun arrêt */
     function chemin(u) {
@@ -555,7 +569,7 @@
     ajuster();
     if (retour) p = origine * (1 - borner((t - tRetour) / 940));
     else {
-      var brut = (t - t0) / 900, a = brut < 0.68 ? borner(brut) : 1 - 0.32 * Math.exp((0.68 - brut) / 0.32), voulu = piece ? 1 : 0.94 * avancee(PORTRAIT);
+      var brut = (t - t0) / 900, a = brut < 0.68 ? borner(brut) : 1 - 0.32 * Math.exp((0.68 - brut) / 0.32), voulu = piece ? 1 : 0.94 * avancee(PORTRAITS[lequel()]);
       montre += (Math.max(montre, voulu) - montre) * (1 - Math.exp(-dt * (piece ? 16 : 5)));
       if (attente > 240 && !lance) orbite = Math.min(1, orbite + dt / 0.45);
       // L’étoile ralentit en approchant du milieu, sans jamais s’y arrêter net. Dès que le portrait est là, elle enchaîne. Un tour commencé se referme d’abord
@@ -582,6 +596,15 @@
   window.KuPortal = {
     pret: function (f) { lire('modele').then(function () { f(); }, function () {}); },   // les images peuvent encore être en route
     model: function () { return modele; },
+    lequel: lequel,
+    apporter: function (q) { return Promise.all((PORTRAITS[q] || []).map(lire)); },         // l’autre portrait, demandé depuis les réglages. Échoue si le réseau coupe
+    retenir: function (q) { if (!PORTRAITS[q]) return; choix = q; try { localStorage.setItem('jiq.ku.portrait', q); } catch (e) {} },
+    reelle: function (f) {                                                    // les photos et les repères de Kū réelle, pour la pièce ouverte en ce moment
+      if (!cadre || f !== cadre.contentWindow) return new Promise(function () {});
+      return lire('reelle').then(function () { return new Promise(function (oui) { attendTete = oui; port.postMessage({ genre: 'tete' }); }); }).then(function (m) {
+        return Promise.all(m.images.map(enImage)).then(function (l) { var o = {}; m.noms.forEach(function (n, i) { o[n] = l[i]; }); return { images: o, donnees: m.donnees }; });
+      });
+    },
     images: function (f) {                                                    // une pièce déjà refermée n’obtient plus rien
       if (!cadre || f !== cadre.contentWindow) return function () { return new Promise(function () {}); };
       var l = premieres || demanderVues(); premieres = null; return l;
