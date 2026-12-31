@@ -21,7 +21,7 @@
      donc jamais pendant que Kū arrive. Cette fonction ne connaît que son port : si le navigateur refuse un second fil, elle tourne dans la page.
      Un paquet est un fichier .js : une ligne d’en-tête, puis des données. L’hébergeur compresse ces fichiers, l’atelier les lit comme du texte
      et sait donc où il en est. Une coupure est reprise deux fois avant de renoncer, un arrêt de quinze secondes compte pour une coupure */
-  var VERSION = '8899c1cfad', POIDS = {reelle: 2186006, modele: 1978992, textures: 2870190, 'voix-accueil': 282192, 'voix-mots': 663399, 'voix-scenes': 1648641, 'voix-ralenti': 2994464};   // le poids de chaque paquet une fois décompressé, pour l’avancée
+  var VERSION = '06c71ea1f7', POIDS = {reelle: 2176555, modele: 1978992, textures: 2870190, 'voix-accueil': 258976, 'voix-mots': 1054123, 'voix-scenes': 1648641, 'voix-ralenti': 3745439};   // le poids de chaque paquet une fois décompressé, pour l’avancée
   function atelier(port, ici, version, seul) {
     'use strict';
   /* Un décodeur FLAC pour une voix seule, en 16 bits. Les prises voyagent compressées sans perte et ressortent au bit près,
@@ -353,9 +353,9 @@
     s.start(quand, depart);
     return n;
   }
-  function signaler() { J.parle(!!(parole || geste)); }   // le fond du site s’efface pendant qu’elle parle
+  function signaler() { J.parle(!!(parole || geste && !geste.fini)); }   // le fond du site s’efface pendant qu’elle parle
   function taireParole() { if (parole) fondre(parole, 0.027); parole = null; cle = ''; debut = 0; signaler(); }
-  function taireGeste() { if (!geste) return; var n = geste; geste = null; fondre(n, 0.012); signaler(); }
+  function taireGeste() { if (!geste) return; var n = geste; geste = null; if (!n.fini) fondre(n, 0.012); signaler(); }
 
   window.KuSpeech = {
     activate: ouvrirSon,
@@ -387,12 +387,13 @@
       taireGeste();
       if (!t || g.offset >= t.duration - 0.008) return;
       var quand = voix.ctx.currentTime + Math.max(0, -g.offset), depart = Math.max(0, g.offset);
-      geste = emettre(t, quand, depart, 0.009, function (n) { if (geste === n) { geste = null; signaler(); } });
+      // Un bruit arrivé au bout reste noté jusqu’à la fin du geste : l’image peut être en retard sur le son, et sa dernière miette ne doit pas repartir
+      geste = emettre(t, quand, depart, 0.009, function (n) { n.fini = true; if (geste === n) signaler(); });
       geste.nom = g.name; geste.banque = banque; geste.depart = depart; geste.echelle = g.slow ? 2 : 1;
       signaler();
     },
     storyTime: function (nom) {
-      if (!geste || geste.nom !== nom || !/^scenes/.test(geste.banque) || voix.ctx.state !== 'running') return null;
+      if (!geste || geste.fini || geste.nom !== nom || !/^scenes/.test(geste.banque) || voix.ctx.state !== 'running') return null;
       return (geste.depart + voix.ctx.currentTime - geste.quand) / geste.echelle;
     }
   };
@@ -437,7 +438,7 @@
   /* Le cadre se charge en même temps que le portrait. Sa page n’attend plus que les données pour s’animer */
   function amener() {
     var f = cadre = document.createElement('iframe'), ce = tour;
-    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=889f6c2a';
+    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=8a462973';
     f.onload = function () {                                                // une page d’erreur du navigateur n’est pas la pièce
       var bonne = false; try { bonne = !!f.contentDocument.getElementById('frame'); } catch (e) {}
       if (!bonne && ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau');
