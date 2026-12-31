@@ -1,6 +1,6 @@
 /* JiQ Studio — Kū : le bouton de la barre, le passage et sa voix.
    Sa pièce est une page à part, posée dans un cadre transparent au-dessus du ciel du site. Rien n’est téléchargé
-   avant que le visiteur s’approche du bouton. Le portrait est une création de JiQ Studio, animée par le moteur Iki (voir LICENCES.txt) */
+   avant que le visiteur s’approche du bouton. Kū est une création de JiQ Studio */
 (function () {
   'use strict';
 
@@ -21,7 +21,7 @@
      donc jamais pendant que Kū arrive. Cette fonction ne connaît que son port : si le navigateur refuse un second fil, elle tourne dans la page.
      Un paquet est un fichier .js : une ligne d’en-tête, puis des données. L’hébergeur compresse ces fichiers, l’atelier les lit comme du texte
      et sait donc où il en est. Une coupure est reprise deux fois avant de renoncer, un arrêt de quinze secondes compte pour une coupure */
-  var VERSION = 'c242237958', POIDS = {reelle: 2176555, modele: 1978992, textures: 2870190, 'voix-accueil': 258976, 'voix-mots': 1054123, 'voix-scenes': 1648641, 'voix-ralenti': 3745439};   // le poids de chaque paquet une fois décompressé, pour l’avancée
+  var VERSION = 'e693fef827', POIDS = {reelle: 2176555, 'voix-accueil': 258976, 'voix-mots': 1054123, 'voix-scenes': 1648641, 'voix-ralenti': 3745439};   // le poids de chaque paquet une fois décompressé, pour l’avancée
   function atelier(port, ici, version, seul) {
     'use strict';
   /* Un décodeur FLAC pour une voix seule, en 16 bits. Les prises voyagent compressées sans perte et ressortent au bit près,
@@ -79,7 +79,7 @@
     }
     return { hz: hz, son: sortie };
   }
-    var tete = null, vues = [], toutes = false, reveil = null, banques = {}, file = [], occupe = false;
+    var tete = null, banques = {}, file = [], occupe = false;
     function dire(m, objets) { try { port.postMessage(m, objets || []); } catch (e) { port.postMessage(m); } }
     /* Le contenu d’un paquet, sans son en-tête. Un paquet d’une autre version, gardé par le navigateur, est redemandé une fois à la source */
     function charger(nom, essai) {
@@ -87,20 +87,19 @@
       return tenter(nom, essai, false).then(function (t) { return t.slice(0, t.indexOf('\n')).indexOf(version) >= 0 ? corps(t) : tenter(nom, essai, true).then(corps); });
     }
     function tenter(nom, essai, frais) {
-      var arret = typeof AbortController === 'function' ? new AbortController() : null, garde = 0, recu = 0, dit = 0, options = {}, morceaux = [], fil = nom === 'textures' ? devider() : null;
-      function garder(t) { if (!fil) morceaux.push(t); else fil(t); }
+      var arret = typeof AbortController === 'function' ? new AbortController() : null, garde = 0, recu = 0, dit = 0, options = {}, morceaux = [];
       function veiller() { clearTimeout(garde); garde = setTimeout(function () { if (arret) arret.abort(); }, 15000); }
       if (arret) options.signal = arret.signal;
       if (frais) options.cache = 'reload';
       dire({ genre: 'avancee', nom: nom, recu: 0 }); veiller();
       return fetch(ici + nom + '.js?v=' + version, options).then(function (r) {
         if (!r.ok) throw new Error(nom + ' ' + r.status);
-        if (!r.body || !r.body.getReader) return r.text().then(garder);
+        if (!r.body || !r.body.getReader) return r.text().then(function (t) { morceaux.push(t); });
         var lecteur = r.body.getReader(), dec = new TextDecoder();
         function suite() {
           return lecteur.read().then(function (m) {
-            if (m.done) return garder(dec.decode());
-            veiller(); recu += m.value.length; garder(dec.decode(m.value, { stream: true }));
+            if (m.done) return morceaux.push(dec.decode());
+            veiller(); recu += m.value.length; morceaux.push(dec.decode(m.value, { stream: true }));
             if (recu - dit > 1.5e5) { dit = recu; dire({ genre: 'avancee', nom: nom, recu: recu }); }
             return suite();
           });
@@ -108,67 +107,15 @@
         return suite();
       }).then(function () {
         clearTimeout(garde);
-        return fil ? fil() : morceaux.join('');
+        return morceaux.join('');
       }).catch(function (e) {
         clearTimeout(garde);
         if (essai >= 2) throw e;
         return new Promise(function (oui) { setTimeout(oui, 500 + 900 * essai); }).then(function () { return tenter(nom, essai + 1, frais); });
       });
     }
-    /* Les images se lisent au fil du téléchargement : chacune part se décompresser dès qu’elle est complète, sans attendre les autres.
-       Appelé sans rien, le dévidoir rend l’en-tête, et vérifie que la liste est arrivée jusqu’au bout */
-    function devider() {
-      var reste = '', tete = null, bonne = false, rang = 0;
-      return function (t) {
-        var a, b, c;
-        if (t === undefined) { if (tete !== null && bonne && reste.indexOf(']') < 0) throw new Error('incomplet'); toutes = bonne; return tete + '\n'; }
-        reste += t;
-        if (tete === null) { a = reste.indexOf('\n'); if (a < 0) return; tete = reste.slice(0, a); bonne = tete.indexOf(version) >= 0; reste = reste.slice(a + 1); }
-        if (!bonne) return;
-        for (c = 0; (a = reste.indexOf('"', c)) >= 0 && (b = reste.indexOf('"', a + 1)) >= 0; c = b + 1) {
-          if (rang++ >= vues.length) vues.push(new Blob([octets(reste.slice(a + 1, b))], { type: reste.substr(a + 1, 5) === 'iVBOR' ? 'image/png' : 'image/webp' }));
-        }
-        reste = reste.slice(c);
-        if (reveil) { a = reveil; reveil = null; a(); }
-      };
-    }
     function octets(b64) { var s = atob(b64), n = s.length, o = new Uint8Array(n); for (var i = 0; i < n; i++) o[i] = s.charCodeAt(i); return o; }
-    /* Les longues listes de nombres du portrait voyagent serrées (voir compact.cjs) : des entiers, notés par différence avec le point d’avant,
-       les suites de zéros réunies. Elles se déplient dans deux blocs que la page reçoit sans les recopier */
-    function deplier(d) {
-      var LISTES = { offsets: 1, vertices: 1, uvs: 1, points: 1, indices: 1 }, o = octets(d.listes), p = 0, n = 0, ni = 0, i = 0, j = 0, f, u;
-      function nombre() { var r = 0, k = 1, b; do { b = o[p++]; r += (b & 127) * k; k *= 128; } while (b > 127); return r; }
-      function suivre(q, faire) { for (var c in q) { if (LISTES[c]) faire(q, c, q[c]); else if (q[c] && typeof q[c] === 'object') suivre(q[c], faire); } }
-      suivre(d.modele, function (q, c, l) { if (c === 'indices') ni += l; else n += l; });
-      f = new Float32Array(n); u = new Uint16Array(ni);
-      suivre(d.modele, function (q, c, l) {
-        var entier = c === 'indices', t = entier ? u.subarray(j, j + l) : f.subarray(i, i + l), div = Math.pow(10, nombre()), avant = [0, 0], z = 0, k, a, x;
-        if (entier) j += l; else i += l;
-        for (k = 0; k < l; k++) {
-          a = entier ? 0 : k & 1;
-          if (z) z--; else { x = nombre(); if (!x) z = nombre() - 1; else avant[a] += x & 1 ? -(x + 1) / 2 : x / 2; }
-          t[k] = avant[a] / div;
-        }
-        q[c] = t;
-      });
-      return [f.buffer, u.buffer];
-    }
-    /* Les images d’une visite, décompressées à mesure qu’elles arrivent et remises dans l’ordre, par petits lots */
-    var courante = 0;
-    function donner(visite) {
-      if (visite === courante) return;
-      var peut = typeof createImageBitmap === 'function', faites = [], i = 0, lot = [], poids = 0;
-      courante = visite; reveil = null;
-      function ouvrir(b) { return (peut ? createImageBitmap(b, { premultiplyAlpha: 'premultiply', imageOrientation: 'none' }) : Promise.resolve(b)).catch(function () { return b; }); }
-      function envoyer() { if (lot.length) dire({ genre: 'images', visite: visite, premier: i - lot.length, images: lot }, lot.filter(function (b) { return !(b instanceof Blob); })); lot = []; poids = 0; }
-      (function suite() {
-        if (visite !== courante) return;
-        while (faites.length < vues.length) faites.push(ouvrir(vues[faites.length]));
-        if (i >= faites.length) { envoyer(); if (!toutes) reveil = suite; return; }
-        faites[i].then(function (b) { lot.push(b); poids += (b.width || 300) * (b.height || 300); i++; if (poids > 4e5) envoyer(); suite(); });
-      })();
-    }
-    /* Les photos de Kū réelle, décompressées toutes ensemble à chaque visite */
+    /* Ses photos, décompressées toutes ensemble à chaque visite */
     function ouvrirTete() {
       var peut = typeof createImageBitmap === 'function';
       Promise.all(tete.vues.map(function (b) { return (peut ? createImageBitmap(b, { premultiplyAlpha: 'premultiply', imageOrientation: 'none' }) : Promise.resolve(b)).catch(function () { return b; }); }))
@@ -186,10 +133,8 @@
       }, seul ? 60 : 0);
     }
     function lire(nom, t) {
-      if (nom === 'textures') { dire({ genre: 'lu', nom: nom, prises: [] }); return; }   // déjà lues en chemin
       if (nom === 'reelle') { t = JSON.parse(t); tete = { noms: Object.keys(t.images), donnees: t.donnees }; tete.vues = tete.noms.map(function (n) { return new Blob([octets(t.images[n])], { type: 'image/webp' }); }); dire({ genre: 'lu', nom: nom, prises: [] }); return; }
       var d = JSON.parse(t), prises = [];
-      if (nom === 'modele') { t = deplier(d); dire({ genre: 'lu', nom: nom, prises: prises, modele: d.modele }, t); return; }
       Object.keys(d).forEach(function (b) {
         var v = banques[b] || (banques[b] = {});
         Object.keys(d[b]).forEach(function (n) { v[n] = d[b][n]; prises.push(b + '/' + n); if (!/Lent/.test(b)) file.push(b + '/' + n); });   // le ralenti se prépare à la demande
@@ -198,21 +143,19 @@
     }
     port.onmessage = function (ev) {
       var m = ev.data, i;
-      if (m.genre === 'images') donner(m.visite);
-      else if (m.genre === 'tete') ouvrirTete();
+      if (m.genre === 'tete') ouvrirTete();
       else if (m.genre === 'prise') { i = file.indexOf(m.id); if (i >= 0) file.splice(i, 1); file.unshift(m.id); avancer(); }
       else charger(m.nom, m.essai || 0).then(function (t) { lire(m.nom, t); }).catch(function (e) { dire({ genre: 'erreur', nom: m.nom, message: String(e) }); });
     };
     dire({ genre: 'pret' });
   }
 
-  var ouverture = null, port = null, dansPage = null, attentes = {}, lectures = {}, recu = {}, modele = null, venu = false;
+  var ouverture = null, port = null, dansPage = null, attentes = {}, lectures = {}, recu = {}, attendTete = null, venu = false;
   function atelierDansLaPage() {
     if (dansPage) return dansPage;
     var elle = { postMessage: function (m) { setTimeout(function () { recevoir({ data: m }); }, 0); } };
     atelier(elle, ICI, VERSION, true);
     port = dansPage = { postMessage: function (m) { setTimeout(function () { elle.onmessage({ data: m }); }, 0); } };
-    if (vues) port.postMessage({ genre: 'images', visite: visite });          // la visite en cours attend déjà ses images
     return port;
   }
   function ouvrirAtelier() {
@@ -235,15 +178,13 @@
   }
   function recevoir(ev) {
     var m = ev.data, a = attentes[m.nom];
-    if (m.genre === 'images') rangerVues(m);
-    else if (m.genre === 'tete') { if (attendTete) { attendTete(m); attendTete = null; } else m.images.forEach(rendre); }
+    if (m.genre === 'tete') { if (attendTete) { attendTete(m); attendTete = null; } else m.images.forEach(rendre); }
     else if (m.genre === 'prise') voix.pcm[m.id] = { hz: m.hz, son: m.son };
     else if (m.genre === 'avancee') recu[m.nom] = m.recu;
     else if (a) {
       delete attentes[m.nom];
       if (m.genre === 'erreur') return a[1](new Error(m.message));
       recu[m.nom] = POIDS[m.nom];
-      if (m.modele) modele = m.modele;
       m.prises.forEach(function (id) { voix.connues[id] = true; });
       a[0]();
     }
@@ -262,47 +203,16 @@
     p.catch(function () { if (lectures[nom] === p) { delete lectures[nom]; delete recu[nom]; } });   // après un échec, on pourra redemander
     return p;
   }
-  function avancee(noms) {
-    var fait = 0, total = 0;
-    noms.forEach(function (n) { total += POIDS[n]; fait += Math.min(recu[n] || 0, POIDS[n]); });
-    return total ? fait / total : 1;
-  }
-  /* Deux portraits, et un seul téléchargé : celui du dernier passage, ou celui qui accueille les nouveaux venus */
-  var ACCUEIL = 'reelle', PORTRAITS = { reelle: ['reelle'], dessin: ['modele', 'textures'] }, choix = null, attendTete = null;
-  function lequel() {
-    if (!choix) { try { choix = localStorage.getItem('jiq.ku.portrait'); } catch (e) {} if (!PORTRAITS[choix]) choix = ACCUEIL; }
-    return choix;
-  }
-  function portrait() { return Promise.all(PORTRAITS[lequel()].map(lire)); }
+  function portrait() { return lire('reelle'); }
+  function avancee() { return Math.min(1, (recu.reelle || 0) / POIDS.reelle); }
 
-  /* Les images de la visite en cours. Une image arrivée trop tard, ou après un départ, est rendue tout de suite */
-  var visite = 0, vues = null, premieres = null;
-  function rendre(b) { if (b) Promise.resolve(b).then(function (i) { if (i && i.close) i.close(); }, function () {}); }
+  function rendre(b) { if (b && b.close) b.close(); }   // une photo arrivée après un départ
   function enImage(b) {   // l’atelier n’a pas pu la décompresser : la page s’en charge
     if (!(b instanceof Blob)) return Promise.resolve(b);
     if (window.createImageBitmap) return createImageBitmap(b, { premultiplyAlpha: 'premultiply', imageOrientation: 'none' });
     var i = new Image(), a = URL.createObjectURL(b); i.src = a;
     return i.decode().then(function () { URL.revokeObjectURL(a); return i; });
   }
-  function laisserVues() { visite++; if (vues) vues.recues.forEach(rendre); vues = premieres = null; }
-  function rangerVues(m) {
-    m.images.forEach(function (b, j) {
-      var k = m.premier + j;
-      if (!vues || m.visite !== visite) return rendre(b);
-      b = enImage(b); b.catch(function () {});                                // si c’est à la page de décompresser, toutes partent ensemble
-      if (vues.attend[k]) { vues.attend[k](b); delete vues.attend[k]; } else vues.recues[k] = b;
-    });
-  }
-  function demanderVues() {
-    laisserVues();
-    var v = visite, ici = vues = { recues: [], attend: [] };
-    lire('textures').catch(function () {});
-    ouvrirAtelier().then(function () { if (v === visite) port.postMessage({ genre: 'images', visite: v }); });
-    return function (k) {
-      return new Promise(function (oui) { var b = ici.recues[k]; if (b) { delete ici.recues[k]; oui(b); } else ici.attend[k] = oui; });
-    };
-  }
-
   /* ———————————————————————————— 2. Sa voix ————————————————————————————
      Une seule sortie, partagée d’une visite à l’autre : le clic sur le bouton l’ouvre avant même que le portrait soit là.
      Les prises arrivent par petits paquets : d’abord l’accueil, puis le reste, et le ralenti seulement si on s’en sert */
@@ -438,20 +348,18 @@
   /* Le cadre se charge en même temps que le portrait. Sa page n’attend plus que les données pour s’animer */
   function amener() {
     var f = cadre = document.createElement('iframe'), ce = tour;
-    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=0556b1e3';
+    f.id = 'kuPiece'; f.title = 'Kū · JiQ Studio'; f.tabIndex = -1; f.src = ICI + (anglais() ? 'piece-en.html' : 'piece-fr.html') + '?v=c0f99973';
     f.onload = function () {                                                // une page d’erreur du navigateur n’est pas la pièce
       var bonne = false; try { bonne = !!f.contentDocument.getElementById('frame'); } catch (e) {}
       if (!bonne && ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau');
     };
     boite.insertBefore(f, toile);
-    premieres = lequel() === 'dessin' ? demanderVues() : null;                                             // ses images se décompressent déjà, pendant que la pièce s’ouvre
     portrait().then(function () { if (ce === tour) approvisionner(); }, function () { if (ce === tour) echouer(location.protocol === 'file:' ? 'local' : 'reseau'); });
   }
   function echouer(genre) {
     if (phase !== 'aller') return;
     phase = 'panne'; cancelAnimationFrame(image); c.clearRect(0, 0, L, H);
     if (cadre) { cadre.remove(); cadre = null; }
-    laisserVues();
     etat.textContent = ''; panne.firstChild.textContent = mot(genre); encore.textContent = mot('encore');
     panne.hidden = false; sortie.hidden = false; encore.hidden = genre !== 'reseau';
     (encore.hidden ? sortie : encore).focus({ preventScroll: true });
@@ -480,7 +388,6 @@
   }
   function finir() {
     if (cadre) cadre.remove();
-    laisserVues();
     cadre = piece = null; phase = 'site';
     toile.width = toile.height = 1; L = H = 0;
     boite.hidden = true; racine.classList.remove('ku-vol');
@@ -533,7 +440,7 @@
   function dessiner(v, t, attente) {
     c.clearRect(0, 0, L, H);
     var petit = Math.min(L, H), fin = { x: 0.63 * L, y: 0.493 * H }, mx = L * 0.5, my = H * 0.448;
-    if (piece) { var r = piece.frame.getBoundingClientRect(); var bj = piece.bijou || [0.7255, 0.495]; fin = { x: r.x + r.width * bj[0], y: r.y + r.height * bj[1] }; }
+    if (piece) { var r = piece.frame.getBoundingClientRect(); fin = { x: r.x + r.width * piece.bijou[0], y: r.y + r.height * piece.bijou[1] }; }
     /* Deux élans qui se passent le relais : du bouton au milieu du ciel, puis du milieu à sa boucle d’oreille. Quand le portrait est là à temps,
        le second part avant la fin du premier, et l’étoile ne marque aucun arrêt */
     function chemin(u) {
@@ -570,7 +477,7 @@
     ajuster();
     if (retour) p = origine * (1 - borner((t - tRetour) / 940));
     else {
-      var brut = (t - t0) / 900, a = brut < 0.68 ? borner(brut) : 1 - 0.32 * Math.exp((0.68 - brut) / 0.32), voulu = piece ? 1 : 0.94 * avancee(PORTRAITS[lequel()]);
+      var brut = (t - t0) / 900, a = brut < 0.68 ? borner(brut) : 1 - 0.32 * Math.exp((0.68 - brut) / 0.32), voulu = piece ? 1 : 0.94 * avancee();
       montre += (Math.max(montre, voulu) - montre) * (1 - Math.exp(-dt * (piece ? 16 : 5)));
       if (attente > 240 && !lance) orbite = Math.min(1, orbite + dt / 0.45);
       // L’étoile ralentit en approchant du milieu, sans jamais s’y arrêter net. Dès que le portrait est là, elle enchaîne. Un tour commencé se referme d’abord
@@ -595,20 +502,11 @@
 
   /* Ce que la pièce demande à la page */
   window.KuPortal = {
-    pret: function (f) { lire('modele').then(function () { f(); }, function () {}); },   // les images peuvent encore être en route
-    model: function () { return modele; },
-    lequel: lequel,
-    apporter: function (q) { return Promise.all((PORTRAITS[q] || []).map(lire)); },         // l’autre portrait, demandé depuis les réglages. Échoue si le réseau coupe
-    retenir: function (q) { if (!PORTRAITS[q]) return; choix = q; try { localStorage.setItem('jiq.ku.portrait', q); } catch (e) {} },
-    reelle: function (f) {                                                    // les photos et les repères de Kū réelle, pour la pièce ouverte en ce moment
+    reelle: function (f) {                                                    // ses photos et leurs repères, pour la pièce ouverte en ce moment
       if (!cadre || f !== cadre.contentWindow) return new Promise(function () {});
       return lire('reelle').then(function () { return new Promise(function (oui) { attendTete = oui; port.postMessage({ genre: 'tete' }); }); }).then(function (m) {
         return Promise.all(m.images.map(enImage)).then(function (l) { var o = {}; m.noms.forEach(function (n, i) { o[n] = l[i]; }); return { images: o, donnees: m.donnees }; });
       });
-    },
-    images: function (f) {                                                    // une pièce déjà refermée n’obtient plus rien
-      if (!cadre || f !== cadre.contentWindow) return function () { return new Promise(function () {}); };
-      var l = premieres || demanderVues(); premieres = null; return l;
     },
     ready: function (f) { if (cadre && f === cadre.contentWindow && phase === 'aller') piece = f.kuStage; },
     fail: function (f, genre) { if (cadre && f === cadre.contentWindow) echouer(genre || 'panne'); },
@@ -644,5 +542,6 @@
     if (phase === 'site' && chezElle) ouvrir(true);
     else if (!chezElle && phase !== 'site') fermer(false);
   });
+  try { localStorage.removeItem('jiq.ku.portrait'); } catch (e) {}              // l’ancien choix entre deux portraits ne sert plus
   if (history.state && history.state.jiqKu) { try { var reste = Object.assign({}, history.state); delete reste.jiqKu; history.replaceState(reste, '', location.href); } catch (e) {} }
 })();
